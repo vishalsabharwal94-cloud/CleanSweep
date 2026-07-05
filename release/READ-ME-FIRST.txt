@@ -1,0 +1,28 @@
+Welcome to CleanSweep! 🚀
+
+If you're wondering what makes CleanSweep different—and why it's safer and better than traditional PC optimizers—here's the short version.
+
+🛡️ Why CleanSweep is Safe to Use
+Most "PC Cleaners" on the internet are basically malware. They hide what they do, delete files they shouldn't, and run shady background processes. 
+CleanSweep is completely different:
+- 100% Transparent: CleanSweep acts as a clean visual dashboard on top of native Windows PowerShell commands. It uses your computer's built-in, trusted system utilities to do the heavy lifting safely.
+- You are in Control: We don't delete critical system files. We target specific, known junk paths (like Temp folders, Windows Cache, and Browser Caches).
+- Smart AI Assistant: Instead of guessing what's slowing down your PC, you can attach an AI key to analyze your exact hardware and get personalized, human-readable advice.
+
+🗑️ Why Our Uninstaller is Better than Windows Control Panel
+When you uninstall a program using the standard Windows "Add/Remove Programs", it only runs the official uninstaller provided by the app developer. 
+
+The problem? Developers are messy. They almost always leave behind hidden "AppData" folders, cached files, and orphaned Registry Keys that take up gigabytes of your hard drive forever.
+
+CleanSweep fixes this:
+1. Runs the official uninstaller.
+2. Performs a Deep Scan of your hard drive and Windows Registry.
+3. Automatically wipes out the hidden leftovers, giving you back 100% of your disk space.
+
+⚡ Other Superpowers Included:
+- Deep Cleaner: Safely wipes gigabytes of temporary junk.
+- Disk Analyzer: Shows you exactly which folders are hogging your C: Drive.
+- Startup Manager: Speed up your boot time by turning off apps that launch silently in the background.
+
+Enjoy a faster, cleaner PC! 
+— The CleanSweep Team

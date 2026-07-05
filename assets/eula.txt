@@ -1,0 +1,26 @@
+END USER LICENSE AGREEMENT (EULA) for CleanSweep
+
+IMPORTANT: PLEASE READ THIS LICENSE CAREFULLY BEFORE USING THIS SOFTWARE.
+
+1. LICENSE TO USE
+Nexus Technology grants you a revocable, non-exclusive, non-transferable, limited license to download, install, and use the Application solely for your personal or internal business purposes strictly in accordance with the terms of this Agreement.
+
+2. RESTRICTIONS
+You agree not to, and you will not permit others to:
+- License, sell, rent, lease, assign, distribute, transmit, host, outsource, disclose, or otherwise commercially exploit the Application.
+- Modify, make derivative works of, disassemble, decrypt, reverse compile or reverse engineer any part of the Application.
+- Remove, alter or obscure any proprietary notice (including any notice of copyright or trademark) of Nexus Technology or its affiliates.
+
+3. DISCLAIMER OF WARRANTIES
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+4. SYSTEM MODIFICATIONS
+CleanSweep performs deep system modifications, including registry edits, uninstallation of third-party software, and deletion of leftover files. By using this software, you acknowledge and agree that Nexus Technology is not responsible for any accidental data loss, system instability, or required re-installation of third-party software as a result of using the tools provided.
+
+5. PRIVACY
+CleanSweep may access system telemetry status and network configurations. It does not transmit personally identifiable information without your explicit consent.
+
+6. UPDATES TO EULA
+Nexus Technology reserves the right to modify this EULA at any time.
+
+By installing this software, you acknowledge that you have read this EULA, understand it, and agree to be bound by its terms and conditions.
