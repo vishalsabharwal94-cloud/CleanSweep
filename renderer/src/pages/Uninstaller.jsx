@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useStore, fmtBytes, fmtDate } from '../store/useStore.js'
 import ConfirmModal from '../components/ConfirmModal.jsx'
 import SummaryModal from '../components/SummaryModal.jsx'
@@ -104,7 +104,14 @@ export default function Uninstaller() {
     }
   }
 
+  const isPro = useStore(s => s.isPro)
+  const navigate = useNavigate()
+
   async function handleBulkUninstall() {
+    if (!isPro) {
+      navigate('/gopro')
+      return
+    }
     if (selectedApps.size === 0) return
     setConfirmOpen(false)
     setWorking(true)

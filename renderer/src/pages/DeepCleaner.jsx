@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useStore, fmtBytes } from '../store/useStore.js'
-import ProLock from '../components/ProLock.jsx'
 
 export default function DeepCleaner() {
+  const navigate = useNavigate()
+  const isPro = useStore(s => s.isPro)
   const [categories, setCategories]     = useState([])
   const [selected, setSelected]         = useState(new Set())
   const [loading, setLoading]           = useState(false)
@@ -51,6 +53,11 @@ export default function DeepCleaner() {
   function deselectAll() { setSelected(new Set()) }
 
   async function clean() {
+    if (!isPro) {
+      navigate('/gopro')
+      return
+    }
+
     if (selected.size === 0) { addToast('Select at least one category', 'warning'); return }
     setCleaning(true)
     setResult(null)
@@ -85,8 +92,7 @@ export default function DeepCleaner() {
   const totalBytes = categories.reduce((s, c) => s + (c.bytes || 0), 0)
 
   return (
-    <ProLock featureName="Deep System Cleaner">
-      <div className="page-container animate-fade-up">
+    <div className="page-container animate-fade-up">
         {/* Header */}
         <div className="page-header">
           <div>
@@ -246,6 +252,5 @@ export default function DeepCleaner() {
           </div>
         )}
       </div>
-    </ProLock>
   )
 }

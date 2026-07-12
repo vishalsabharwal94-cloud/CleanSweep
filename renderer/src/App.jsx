@@ -1,5 +1,6 @@
 import React, { useEffect, Component } from 'react'
-import { HashRouter, Routes, Route, Navigate } from 'react-router-dom'
+import { HashRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { AnimatePresence } from 'framer-motion'
 import Sidebar   from './components/Sidebar.jsx'
 import TopBar    from './components/TopBar.jsx'
 import Toast     from './components/Toast.jsx'
@@ -10,6 +11,7 @@ import DiskAnalyzer from './pages/DiskAnalyzer.jsx'
 import StartupManager from './pages/StartupManager.jsx'
 import PrivacySweep from './pages/PrivacySweep.jsx'
 import PCInfo from './pages/PCInfo.jsx'
+import LargeFiles from './pages/LargeFiles.jsx'
 import Settings  from './pages/Settings.jsx'
 import Help      from './pages/Help.jsx'
 import DataManager from './pages/DataManager.jsx'
@@ -52,6 +54,29 @@ class ErrorBoundary extends Component {
   }
 }
 
+function AnimatedRoutes() {
+  const location = useLocation()
+  return (
+    <AnimatePresence mode="wait">
+      <Routes location={location} key={location.pathname}>
+        <Route path="/"            element={<Dashboard />} />
+        <Route path="/pc-info"     element={<PCInfo />} />
+        <Route path="/uninstaller" element={<Uninstaller />} />
+        <Route path="/cleaner"     element={<DeepCleaner />} />
+        <Route path="/disk"        element={<DiskAnalyzer />} />
+        <Route path="/large-files" element={<LargeFiles />} />
+        <Route path="/startup"     element={<StartupManager />} />
+        <Route path="/privacy"     element={<PrivacySweep />} />
+        <Route path="/data"        element={<DataManager />} />
+        <Route path="/settings"    element={<Settings />} />
+        <Route path="/help"        element={<Help />} />
+        <Route path="/gopro"       element={<GoPro />} />
+        <Route path="*"            element={<Navigate to="/" replace />} />
+      </Routes>
+    </AnimatePresence>
+  )
+}
+
 export default function App() {
   const loadSystemInfo = useStore(s => s.loadSystemInfo)
   const setSettings    = useStore(s => s.setSettings)
@@ -86,30 +111,13 @@ export default function App() {
     return <div style={{ height: '100vh', background: 'var(--bg-base)' }} />
   }
 
-  if (!isPro) {
-    return <LicenseActivation />
-  }
-
   return (
     <HashRouter>
       <div className="app-shell">
         <Sidebar isAdmin={isAdmin} />
         <div className="main-content">
           <TopBar isAdmin={isAdmin} />
-          <Routes>
-            <Route path="/"            element={<Dashboard />} />
-            <Route path="/pc-info"     element={<PCInfo />} />
-            <Route path="/uninstaller" element={<Uninstaller />} />
-            <Route path="/cleaner"     element={<DeepCleaner />} />
-            <Route path="/disk"        element={<DiskAnalyzer />} />
-            <Route path="/startup"     element={<StartupManager />} />
-            <Route path="/privacy"     element={<PrivacySweep />} />
-            <Route path="/data"        element={<DataManager />} />
-            <Route path="/settings"    element={<Settings />} />
-            <Route path="/help"        element={<Help />} />
-            <Route path="/gopro"       element={<GoPro />} />
-            <Route path="*"            element={<Navigate to="/" replace />} />
-          </Routes>
+          <AnimatedRoutes />
         </div>
         <Toast />
         <AIChat isOpen={isChatOpen} onClose={toggleChat} />
