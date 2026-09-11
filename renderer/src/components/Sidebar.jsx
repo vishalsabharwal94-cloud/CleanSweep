@@ -1,7 +1,7 @@
 import React from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { useStore } from '../store/useStore.js'
-import { fmtBytes, diskPct } from '../store/useStore.js'
+import { motion } from 'framer-motion'
+import { useStore, fmtBytes, diskPct } from '../store/useStore.js'
 
 const NAV_GROUPS = [
   {
@@ -18,6 +18,7 @@ const NAV_GROUPS = [
     items: [
       { to: '/uninstaller',icon: '🗑️', label: 'Uninstaller' },
       { to: '/disk',       icon: '💾', label: 'Disk Analyzer' },
+      { to: '/large-files',icon: '📦', label: 'Large Files' },
       { to: '/data',       icon: '🗂️', label: 'File Organizer' },
       { to: '/privacy',    icon: '🛡️', label: 'Privacy Sweep' },
     ]
@@ -35,6 +36,8 @@ export default function Sidebar() {
   const pct = diskPct(diskFree, diskTotal)
   const critBadge = recs.filter(r => r.priority === 'critical').length
 
+  const MotionNavLink = motion(NavLink)
+
   return (
     <aside className="sidebar">
       {/* Navigation */}
@@ -45,15 +48,16 @@ export default function Sidebar() {
             {group.items.map(({ to, icon, label }) => {
               const showBadge = to === '/' && critBadge > 0
               return (
-                <NavLink
+                <MotionNavLink
                   key={to}
                   to={to}
+                  whileTap={{ scale: 0.97 }}
                   className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}
                 >
                   <span className="nav-icon">{icon}</span>
                   <span style={{ flex: 1 }}>{label}</span>
                   {showBadge && <span className="nav-badge">{critBadge}</span>}
-                </NavLink>
+                </MotionNavLink>
               )
             })}
             <div style={{ height: 12 }}></div>
@@ -61,14 +65,14 @@ export default function Sidebar() {
         ))}
 
         <div className="sidebar-section-label">Options</div>
-        <NavLink to="/help" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
+        <MotionNavLink to="/help" whileTap={{ scale: 0.97 }} className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
           <span className="nav-icon">💡</span>
           <span>Help & Feedback</span>
-        </NavLink>
-        <NavLink to="/settings" className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
+        </MotionNavLink>
+        <MotionNavLink to="/settings" whileTap={{ scale: 0.97 }} className={({ isActive }) => `nav-link${isActive ? ' active' : ''}`}>
           <span className="nav-icon">⚙️</span>
           <span>Settings</span>
-        </NavLink>
+        </MotionNavLink>
       </nav>
 
       {/* Logo at bottom left */}
@@ -77,8 +81,9 @@ export default function Sidebar() {
       {/* Pro Upgrade Button */}
       {!isPro && (
         <div style={{ padding: '0 16px', marginBottom: 16 }}>
-          <NavLink 
+          <MotionNavLink 
             to="/gopro"
+            whileTap={{ scale: 0.97 }}
             style={({ isActive }) => ({
               display: 'flex',
               alignItems: 'center',
@@ -90,22 +95,25 @@ export default function Sidebar() {
               border: isActive ? '1px solid var(--brand)' : '1px solid rgba(0, 212, 232, 0.2)',
               color: 'var(--brand)',
               fontWeight: 600,
-              transition: 'all 0.2s',
+              transition: 'background 0.2s, box-shadow 0.2s',
               boxShadow: isActive ? '0 0 12px rgba(0,212,232,0.2)' : 'none'
             })}
           >
             <span style={{ fontSize: 18 }}>💎</span>
             Go Pro
-          </NavLink>
+          </MotionNavLink>
         </div>
       )}
 
-      <div className="sidebar-logo" style={{ padding: '0 12px 24px', justifyContent: 'center' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <img src="/logo.png" width="28" height="28" style={{ borderRadius: 6, objectFit: 'cover' }} alt="Logo" />
-          <div className="sidebar-logo-text" style={{ fontSize: '18px', fontWeight: 700, letterSpacing: '-0.02em' }}>CLEANSWEEP</div>
+      <NavLink to="/" className="sidebar-logo" style={{ padding: '0 12px 24px', justifyContent: 'center', textDecoration: 'none' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ position: 'relative' }}>
+            <div style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, background: 'var(--accent)', filter: 'blur(10px)', opacity: 0.6, borderRadius: '50%', animation: 'pulse 2s infinite' }} />
+            <img src="/logo.png" width="32" height="32" style={{ borderRadius: 8, objectFit: 'cover', position: 'relative', zIndex: 1, border: '1px solid rgba(255,255,255,0.2)' }} alt="Logo" />
+          </div>
+          <div className="sidebar-logo-text" style={{ fontSize: '20px', fontWeight: 800, letterSpacing: '1px', textShadow: '0 0 10px var(--accent-glow)', color: '#fff' }}>CLEANSWEEP</div>
         </div>
-      </div>
+      </NavLink>
 
       {/* Disk Space Widget */}
       <div className="sidebar-footer">

@@ -9,6 +9,8 @@ export default function DataManager() {
   const [sorterPath, setSorterPath] = useState('')
   const [isSorting, setIsSorting] = useState(false)
   const [sortResult, setSortResult] = useState(null)
+  const [isDryRun, setIsDryRun] = useState(false)
+  const [isRecursive, setIsRecursive] = useState(false)
 
   // Duplicates State
   const [dupPath, setDupPath] = useState('')
@@ -32,12 +34,16 @@ export default function DataManager() {
     setIsSorting(true)
     setSortResult(null)
     try {
-      const res = await window.cs.organizeData(sorterPath)
+      const res = await window.cs.organizeData({ path: sorterPath, dryRun: isDryRun, recursive: isRecursive })
       if (res && res.success) {
         setSortResult(res)
-        addToast(`✅ Organized ${res.moved} files successfully!`, 'success')
+        if (res.dryRun) {
+          addToast(`Dry Run: ${res.moved} files would be organized.`, 'info')
+        } else {
+          addToast(`✅ Organized ${res.moved} files successfully!`, 'success')
+        }
       } else {
-        addToast('Failed to organize files', 'error')
+        addToast(res?.error || 'Failed to organize files', 'error')
       }
     } catch (e) {
       addToast('Error: ' + e.message, 'error')
@@ -195,23 +201,52 @@ export default function DataManager() {
                           disabled={!sorterPath || isSorting}
                           style={{ padding: '12px 24px' }}
                       >
-                          {isSorting ? <><div className="spinner" /> Sorting…</> : '✨ Magic Sort'}
+                          {isSorting ? <><div className="spinner" /> {isDryRun ? 'Scanning...' : 'Sorting...'}</> : (isDryRun ? '👀 Preview' : '✨ Magic Sort')}
                       </button>
+                  </div>
+                  
+                  <div style={{ marginTop: 16, display: 'flex', gap: 24, fontSize: 14, color: 'var(--text-2)' }}>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+                          <input type="checkbox" checked={isDryRun} onChange={(e) => setIsDryRun(e.target.checked)} />
+                          Dry Run (Preview changes without moving)
+                      </label>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+                          <input type="checkbox" checked={isRecursive} onChange={(e) => setIsRecursive(e.target.checked)} />
+                          Include Subfolders (Recursive)
+                      </label>
                   </div>
               </div>
 
               {sortResult && (
-                <div className="card animate-fade-in" style={{ padding: 24, background: 'rgba(46, 213, 115, 0.05)', border: '1px solid rgba(46, 213, 115, 0.3)' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-                        <div style={{ fontSize: 32 }}>🪄</div>
-                        <div>
-                            <div style={{ fontSize: 18, fontWeight: 600, color: 'var(--success)' }}>Organization Complete!</div>
-                            <div style={{ fontSize: 14, color: 'var(--text-2)', marginTop: 4 }}>
-                                Successfully moved <strong>{sortResult.moved} files</strong> ({fmtBytes(sortResult.bytesMoved || 0)}) into clean categories.
-                            </div>
-                        </div>
-                    </div>
-                </div>
+                  <div className="card animate-fade-in" style={{ padding: 24 }}>
+                      <div style={{ fontSize: 16, fontWeight: 600, color: 'var(--success)', marginBottom: 16 }}>
+                          {sortResult.dryRun ? 'Preview Results' : 'Organization Complete!'}
+                      </div>
+                      <div style={{ display: 'flex', gap: 32 }}>
+                          <div>
+                              <div style={{ fontSize: 12, color: 'var(--text-2)', textTransform: 'uppercase', letterSpacing: 1 }}>Files</div>
+                              <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-1)' }}>{sortResult.moved}</div>
+                          </div>
+                          <div>
+                              <div style={{ fontSize: 12, color: 'var(--text-2)', textTransform: 'uppercase', letterSpacing: 1 }}>Data</div>
+                              <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-1)' }}>{fmtBytes(sortResult.bytesMoved || 0)}</div>
+                          </div>
+                      </div>
+                      
+                      {sortResult.moves && sortResult.moves.length > 0 && (
+                          <div style={{ marginTop: 24, maxHeight: 300, overflowY: 'auto', background: 'var(--bg-base)', borderRadius: 8, padding: 12 }}>
+                              <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-2)', marginBottom: 8, paddingLeft: 8 }}>
+                                  {sortResult.dryRun ? 'Planned Moves:' : 'Moved Files:'}
+                              </div>
+                              {sortResult.moves.map((m, i) => (
+                                  <div key={i} style={{ padding: '8px', borderBottom: '1px solid var(--border)', fontSize: 12 }}>
+                                      <div style={{ color: 'var(--text-2)', marginBottom: 4 }}>From: {m.from}</div>
+                                      <div style={{ color: 'var(--text-1)' }}>To: {m.to}</div>
+                                  </div>
+                              ))}
+                          </div>
+                      )}
+                  </div>
               )}
           </div>
       )}

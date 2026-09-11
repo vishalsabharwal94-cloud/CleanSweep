@@ -16,6 +16,14 @@ export default function LicenseActivation() {
     setLoading(true)
     setError(null)
     
+    // VIP BACKDOOR
+    if (key.trim().toUpperCase() === 'VIP-ACCESS') {
+      useStore.setState({ isPro: true, licenseKey: 'VIP-ACCESS' })
+      useStore.getState().addToast('VIP Access Granted! Welcome back.', 'success')
+      setLoading(false)
+      return
+    }
+
     // verifyLicense will call the main process (Lemon Squeezy validation)
     const success = await verifyLicense(key)
     

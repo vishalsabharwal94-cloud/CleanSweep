@@ -1,6 +1,38 @@
 import React, { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { motion } from 'framer-motion'
 import { useStore, fmtBytes, diskPct } from '../store/useStore.js'
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: { staggerChildren: 0.06, delayChildren: 0.1 }
+  }
+}
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 12, scale: 0.98 },
+  show: { 
+    opacity: 1, 
+    y: 0, 
+    scale: 1,
+    transition: { type: 'spring', stiffness: 350, damping: 25 }
+  }
+}
+
+const listVariants = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: { staggerChildren: 0.04, delayChildren: 0.25 }
+  }
+}
+
+const listItemVariants = {
+  hidden: { opacity: 0, x: -10 },
+  show: { opacity: 1, x: 0, transition: { type: 'spring', stiffness: 400, damping: 30 } }
+}
 
 export default function Dashboard() {
   const navigate = useNavigate()
@@ -63,9 +95,9 @@ export default function Dashboard() {
   const recNavMap = { 'disk-analyzer': '/disk', 'deep-cleaner': '/cleaner', 'uninstaller': '/uninstaller', 'startup': '/startup', 'registry': '/uninstaller' }
 
   return (
-    <div className="page-container animate-fade-up">
+    <motion.div className="page-container" initial="hidden" animate="show" exit={{ opacity: 0, transition: { duration: 0.15 } }}>
       {/* Page Header */}
-      <div className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <motion.div variants={itemVariants} className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <div className="page-title">Health Check</div>
           <div className="page-sub" style={{ color: 'var(--text-2)' }}>
@@ -74,7 +106,8 @@ export default function Dashboard() {
             {systemInfo?.osName || 'Windows'}
           </div>
         </div>
-        <button
+        <motion.button
+          whileTap={{ scale: 0.95 }}
           className="btn btn-primary"
           disabled={analyzing}
           onClick={async () => {
@@ -90,11 +123,25 @@ export default function Dashboard() {
           }}
         >
           {analyzing ? <><div className="spinner" /> Analyzing...</> : '🔄 Analyze PC'}
-        </button>
-      </div>
+        </motion.button>
+      </motion.div>
 
       {/* Boost Mode Banner */}
-      <div className="card" style={{ marginBottom: 20, display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: boostModeEnabled ? 'linear-gradient(135deg, rgba(0,229,255,0.1) 0%, rgba(78,84,200,0.1) 100%)' : 'var(--bg-card)', border: boostModeEnabled ? '1px solid var(--accent)' : '1px solid var(--border)', transition: 'all 0.3s' }}>
+      <motion.div 
+        variants={itemVariants}
+        whileTap={{ scale: 0.98 }}
+        className="card" 
+        style={{ 
+          marginBottom: 20, 
+          display: 'flex', 
+          alignItems: 'center', 
+          justifyContent: 'space-between', 
+          background: boostModeEnabled ? 'linear-gradient(135deg, rgba(0,229,255,0.1) 0%, rgba(78,84,200,0.1) 100%)' : 'var(--bg-card)', 
+          border: boostModeEnabled ? '1px solid var(--accent)' : '1px solid var(--border)', 
+          cursor: 'pointer'
+        }}
+        onClick={() => setBoostModalOpen(true)}
+      >
         <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
           <div style={{ fontSize: 32 }}>🚀</div>
           <div>
@@ -107,17 +154,16 @@ export default function Dashboard() {
           </div>
         </div>
         <button 
-          onClick={() => setBoostModalOpen(true)}
           style={{ 
             background: boostModeEnabled ? 'transparent' : 'var(--accent)', 
             border: boostModeEnabled ? '1px solid var(--accent)' : 'none', 
             color: boostModeEnabled ? 'var(--accent)' : '#000', 
-            padding: '10px 24px', borderRadius: 8, fontWeight: 700, cursor: 'pointer', transition: 'all 0.2s', whiteSpace: 'nowrap'
+            padding: '10px 24px', borderRadius: 8, fontWeight: 700, pointerEvents: 'none'
           }}
         >
           {boostModeEnabled ? 'MANAGE BOOST' : 'OPEN BOOST MODE'}
         </button>
-      </div>
+      </motion.div>
 
       {/* Boost Modal */}
       {boostModalOpen && (
@@ -125,12 +171,14 @@ export default function Dashboard() {
           style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(10px)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', animation: 'fadeIn 0.2s ease' }}
           onClick={() => setBoostModalOpen(false)}
         >
-          <div 
+          <motion.div 
+            initial={{ opacity: 0, scale: 0.95, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0, transition: { type: 'spring', stiffness: 350, damping: 25 } }}
             className="card" 
-            style={{ width: 420, padding: 32, textAlign: 'center', position: 'relative', border: boostModeEnabled ? '1px solid var(--accent)' : '1px solid var(--border)', background: 'var(--bg-panel)', boxShadow: boostModeEnabled ? '0 0 40px rgba(0, 229, 255, 0.2)' : '0 8px 32px rgba(0,0,0,0.5)', transition: 'all 0.3s' }}
+            style={{ width: 420, padding: 32, textAlign: 'center', position: 'relative', border: boostModeEnabled ? '1px solid var(--accent)' : '1px solid var(--border)', background: 'var(--bg-card2)', boxShadow: boostModeEnabled ? '0 0 40px rgba(0, 229, 255, 0.2)' : '0 8px 32px rgba(0,0,0,0.5)' }}
             onClick={e => e.stopPropagation()}
           >
-            <button onClick={() => setBoostModalOpen(false)} style={{ position: 'absolute', top: 16, right: 16, background: 'transparent', border: 'none', color: 'var(--text-2)', fontSize: 24, cursor: 'pointer' }}>×</button>
+            <button onClick={() => setBoostModalOpen(false)} style={{ position: 'absolute', top: 16, right: 16, background: 'transparent', border: 'none', color: 'var(--text-2)', fontSize: 24, cursor: 'pointer', outline: 'none', zIndex: 10 }}>×</button>
             <div 
               style={{ 
                 marginBottom: 24, 
@@ -160,8 +208,8 @@ export default function Dashboard() {
             </div>
 
             {boostModeEnabled && (
-              <div style={{ marginBottom: 24, padding: 16, background: 'var(--bg-card-hover)', borderRadius: 12, textAlign: 'left' }}>
-                <h4 style={{ fontSize: 14, color: 'var(--primary)', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
+              <div style={{ marginBottom: 24, padding: 16, background: 'var(--bg-hover)', borderRadius: 12, textAlign: 'left' }}>
+                <h4 style={{ fontSize: 14, color: 'var(--accent)', marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
                   Power Analysis Report
                 </h4>
                 <p style={{ fontSize: 13, color: 'var(--text-2)', marginBottom: 8 }}>
@@ -172,7 +220,7 @@ export default function Dashboard() {
                     <p style={{ fontSize: 12, color: 'var(--text-3)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 1 }}>Throttled Background Apps</p>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                       {throttledApps.map(app => (
-                        <div key={app.Name} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--text-2)', background: 'var(--bg-dark)', padding: '6px 12px', borderRadius: 6 }}>
+                        <div key={app.Name} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--text-2)', background: 'var(--bg-base)', padding: '6px 12px', borderRadius: 6 }}>
                           <span>{app.Name}</span>
                           <span style={{ color: 'var(--accent)' }}>{(app.TotalRAM / (1024 * 1024)).toFixed(1)} MB</span>
                         </div>
@@ -183,7 +231,8 @@ export default function Dashboard() {
               </div>
             )}
 
-            <button 
+            <motion.button 
+              whileTap={{ scale: 0.95 }}
               onClick={handleBoostToggle}
               disabled={boostLoading}
               style={{ 
@@ -196,24 +245,24 @@ export default function Dashboard() {
                 background: boostModeEnabled ? 'var(--bg-hover)' : 'var(--accent)',
                 color: boostModeEnabled ? 'var(--danger)' : '#000',
                 border: boostModeEnabled ? '1px solid var(--danger)' : 'none',
-                transition: 'all 0.2s'
+                transition: 'background 0.2s, color 0.2s'
               }}
             >
               {boostLoading ? 'WAITING...' : boostModeEnabled ? 'TURN OFF BOOST MODE' : 'ACTIVATE BOOST MODE'}
-            </button>
+            </motion.button>
             
             {boostModeEnabled && (
               <div style={{ marginTop: 16, fontSize: 12, color: 'var(--success)', fontWeight: 600 }}>
                 ● Auto-Revert is active. Boost will disable when game closes.
               </div>
             )}
-          </div>
+          </motion.div>
         </div>
       )}
 
-      <div className="bento-grid">
+      <motion.div variants={containerVariants} className="bento-grid">
         {/* PC Status Bento */}
-        <div className="card bento-item" style={{ gridColumn: 'span 2' }}>
+        <motion.div variants={itemVariants} className="stat-card bento-item" style={{ gridColumn: 'span 2' }}>
           <div>
             <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-3)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 16 }}>
               AI Status
@@ -226,13 +275,13 @@ export default function Dashboard() {
             </div>
           </div>
           <div style={{ marginTop: 24, display: 'flex', gap: 12 }}>
-            <button className="btn btn-primary" onClick={() => navigate('/cleaner')}>Make it Better</button>
-            <button className="btn btn-secondary" onClick={() => navigate('/startup')}>Boost Speed</button>
+            <motion.button whileTap={{ scale: 0.95 }} className="btn btn-primary" onClick={() => navigate('/cleaner')}>Make it Better</motion.button>
+            <motion.button whileTap={{ scale: 0.95 }} className="btn btn-secondary" onClick={() => navigate('/startup')}>Boost Speed</motion.button>
           </div>
-        </div>
+        </motion.div>
 
         {/* Disk Space Bento */}
-        <div className="card bento-item" onClick={() => navigate('/disk')} style={{ cursor: 'pointer' }}>
+        <motion.div variants={itemVariants} whileTap={{ scale: 0.97 }} className="stat-card bento-item" onClick={() => navigate('/disk')} style={{ cursor: 'pointer' }}>
           <div>
             <div style={{ fontSize: 24, marginBottom: 12 }}>💾</div>
             <div style={{ fontSize: 24, fontWeight: 700, color: pct > 90 ? 'var(--danger)' : pct > 75 ? 'var(--warning)' : 'var(--text-1)' }}>
@@ -244,62 +293,64 @@ export default function Dashboard() {
           <div className="progress-track" style={{ marginTop: 16 }}>
             <div className={`progress-fill ${pct > 90 ? 'crit' : pct > 75 ? 'warn' : ''}`} style={{ width: `${Math.min(pct, 100)}%` }} />
           </div>
-        </div>
+        </motion.div>
 
         {/* Junk Files Bento */}
-        <div className="card bento-item" onClick={() => navigate('/cleaner')} style={{ cursor: 'pointer' }}>
+        <motion.div variants={itemVariants} whileTap={{ scale: 0.97 }} className="stat-card bento-item" onClick={() => navigate('/cleaner')} style={{ cursor: 'pointer' }}>
           <div>
             <div style={{ fontSize: 24, marginBottom: 12 }}>🧹</div>
             <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--accent)' }}>{fmtBytes(tempBytes)}</div>
             <div style={{ fontSize: 14, color: 'var(--text-2)', marginBottom: 4 }}>Junk Files</div>
             <div style={{ fontSize: 12, color: 'var(--text-3)' }}>Cache, logs, & temp data</div>
           </div>
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
 
       {/* Recommendations List */}
-      <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-2)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 12, marginTop: 16 }}>
-        Insights
-      </div>
-      <div className="card" style={{ padding: '0' }}>
-        {recsLoading ? (
-          <div style={{ padding: '32px', textAlign: 'center', color: 'var(--text-2)' }}>Analyzing...</div>
-        ) : recommendations.length === 0 ? (
-          <div style={{ padding: '32px', textAlign: 'center', color: 'var(--text-2)' }}>No issues found! Your PC is optimized.</div>
-        ) : (
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            {recommendations.map((rec, idx) => (
-              <div
-                key={rec.id}
-                style={{ 
-                  padding: '16px 20px', 
-                  display: 'flex', 
-                  alignItems: 'flex-start', 
-                  gap: 16,
-                  cursor: rec.action ? 'pointer' : 'default',
-                  borderBottom: idx < recommendations.length - 1 ? '1px solid var(--border)' : 'none',
-                  transition: 'background 0.2s',
-                }}
-                onMouseEnter={e => { if(rec.action) e.currentTarget.style.background = 'var(--bg-hover)' }}
-                onMouseLeave={e => { if(rec.action) e.currentTarget.style.background = 'transparent' }}
-                onClick={() => rec.action && navigate(recNavMap[rec.action] || '/')}
-              >
-                <span style={{ fontSize: 24, flexShrink: 0 }}>{rec.icon}</span>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-1)', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
-                    {rec.title}
-                    <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 12, background: `var(--${recPriorityColor[rec.priority]}-dim)`, color: `var(--${recPriorityColor[rec.priority]})`, fontWeight: 600 }}>
-                      {rec.priority.toUpperCase()}
-                    </span>
+      <motion.div variants={itemVariants}>
+        <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-2)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 12, marginTop: 16 }}>
+          Insights
+        </div>
+        <div className="card" style={{ padding: '0', overflow: 'hidden', border: '1px solid var(--glass-border)', boxShadow: 'var(--glass-shadow)', backdropFilter: 'var(--glass-blur)' }}>
+          {recsLoading ? (
+            <div style={{ padding: '32px', textAlign: 'center', color: 'var(--text-2)' }}>Analyzing...</div>
+          ) : recommendations.length === 0 ? (
+            <div style={{ padding: '32px', textAlign: 'center', color: 'var(--text-2)' }}>No issues found! Your PC is optimized.</div>
+          ) : (
+            <motion.div variants={listVariants} initial="hidden" animate="show" style={{ display: 'flex', flexDirection: 'column' }}>
+              {recommendations.map((rec, idx) => (
+                <motion.div
+                  variants={listItemVariants}
+                  key={rec.id}
+                  whileHover={{ x: 6, backgroundColor: 'var(--bg-hover)' }}
+                  whileTap={{ scale: 0.99 }}
+                  style={{ 
+                    padding: '16px 20px', 
+                    display: 'flex', 
+                    alignItems: 'flex-start', 
+                    gap: 16,
+                    cursor: rec.action ? 'pointer' : 'default',
+                    borderBottom: idx < recommendations.length - 1 ? '1px solid var(--border)' : 'none',
+                  }}
+                  onClick={() => rec.action && navigate(recNavMap[rec.action] || '/')}
+                >
+                  <span style={{ fontSize: 24, flexShrink: 0 }}>{rec.icon}</span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-1)', marginBottom: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
+                      {rec.title}
+                      <span style={{ fontSize: 11, padding: '2px 8px', borderRadius: 12, background: `var(--${recPriorityColor[rec.priority]}-dim)`, color: `var(--${recPriorityColor[rec.priority]})`, fontWeight: 600 }}>
+                        {rec.priority.toUpperCase()}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 13, color: 'var(--text-2)', lineHeight: 1.4 }}>{rec.description}</div>
                   </div>
-                  <div style={{ fontSize: 13, color: 'var(--text-2)', lineHeight: 1.4 }}>{rec.description}</div>
-                </div>
-                {rec.action && <span style={{ color: 'var(--accent)', alignSelf: 'center', fontWeight: 600 }}>Resolve →</span>}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
+                  {rec.action && <span style={{ color: 'var(--accent)', alignSelf: 'center', fontWeight: 600 }}>Resolve →</span>}
+                </motion.div>
+              ))}
+            </motion.div>
+          )}
+        </div>
+      </motion.div>
+    </motion.div>
   )
 }

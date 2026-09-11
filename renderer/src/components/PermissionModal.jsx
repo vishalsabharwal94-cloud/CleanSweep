@@ -60,11 +60,11 @@ export default function PermissionModal() {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 32, textAlign: 'left', background: 'var(--bg-base)', padding: 16, borderRadius: 'var(--r-md)' }}>
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-              <span style={{ color: '#ff453a', fontSize: 16, marginTop: 2 }}>⚠️</span>
+              <span style={{ color: '#ff453a', fontSize: 16, marginTop: 2 }}>🚫</span>
               <span style={{ color: 'var(--text-2)', fontSize: 13 }}>Ghost registry keys cannot be deleted without permission.</span>
             </div>
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
-              <span style={{ color: '#ff453a', fontSize: 16, marginTop: 2 }}>⚠️</span>
+              <span style={{ color: '#ff453a', fontSize: 16, marginTop: 2 }}>🚫</span>
               <span style={{ color: 'var(--text-2)', fontSize: 13 }}>You will receive repeated UAC popups during bulk uninstalls.</span>
             </div>
           </div>

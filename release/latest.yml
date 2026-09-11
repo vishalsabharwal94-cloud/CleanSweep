@@ -1,8 +1,8 @@
 version: 1.0.0
 files:
   - url: CleanSweep-Setup-1.0.0.exe
-    sha512: CUiM57gaQHAcbmK2QLkwcHtKFsZaMyB6V18xUbbomY5L3cQyo5HmCMcN3OR89yRxLJPGdcYY649ZyBBPJTQFFA==
-    size: 85767481
+    sha512: X7QCrUKXurxeSPU7eRsAirZ0zauzHUJzSBuxMXvBf+kkhCkaMBVgTPoENQuVA+jC6aCSIWDxU0lkyxOa2/YuKA==
+    size: 85756585
 path: CleanSweep-Setup-1.0.0.exe
-sha512: CUiM57gaQHAcbmK2QLkwcHtKFsZaMyB6V18xUbbomY5L3cQyo5HmCMcN3OR89yRxLJPGdcYY649ZyBBPJTQFFA==
-releaseDate: '2026-07-05T03:23:17.637Z'
+sha512: X7QCrUKXurxeSPU7eRsAirZ0zauzHUJzSBuxMXvBf+kkhCkaMBVgTPoENQuVA+jC6aCSIWDxU0lkyxOa2/YuKA==
+releaseDate: '2026-09-11T02:35:11.711Z'

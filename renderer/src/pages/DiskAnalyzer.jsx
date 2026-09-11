@@ -1,6 +1,7 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { fmtBytes } from '../store/useStore.js'
 import { useStore } from '../store/useStore.js'
+import PermissionModal from '../components/PermissionModal'
 
 const BAR_COLORS = [
   '#0fbcf9','#2ed573','#f5a623','#ff4757','#a78bfa',
@@ -14,6 +15,7 @@ export default function DiskAnalyzer() {
   const [loading, setLoading] = useState(false)
   const [scanned, setScanned] = useState(false)
   const [progress, setProgress] = useState(null)
+  const [needsAdmin, setNeedsAdmin] = useState(false)
 
   const addToast = useStore(s => s.addToast)
   const diskTotal = useStore(s => s.diskTotal)
@@ -143,7 +145,14 @@ export default function DiskAnalyzer() {
         </div>
       ) : scanned && items.length === 0 ? (
         <div className="card" style={{ padding: '40px 20px', textAlign: 'center' }}>
-          <div style={{ color: 'var(--text-2)', fontSize: 13 }}>This folder is empty or access is denied.</div>
+          <div style={{ color: 'var(--text-2)', fontSize: 13, marginBottom: 16 }}>This folder is empty or access is denied.</div>
+          <button className="btn btn-primary" onClick={async () => {
+            const admin = await window.cs.isAdmin()
+            if (!admin) setNeedsAdmin(true)
+            else addToast('You already have Admin rights. Folder is truly empty.', 'info')
+          }}>
+            🛡️ Grant Admin Permissions to Scan
+          </button>
         </div>
       ) : scanned && (
         <div className="table-container">
@@ -215,39 +224,48 @@ export default function DiskAnalyzer() {
         </div>
       )}
 
-      {loading && progress && (
-        <div className="modal-overlay">
-          <div className="modal-box" style={{ width: 480, padding: '32px 24px', textAlign: 'center' }}>
-            <div className="spinner" style={{ margin: '0 auto 20px', width: 36, height: 36, borderTopColor: 'var(--accent)', borderWidth: 3 }} />
-            <div className="modal-title" style={{ fontSize: 20, marginBottom: 8 }}>Deep Scanning Drive...</div>
-            <div style={{ color: 'var(--text-2)', fontSize: 13, marginBottom: 24 }}>
-              Mapping sector sizes and calculating directory footprints natively.
+      {loading && progress && path.length <= 3 && (
+        <div className="modal-overlay" style={{ backdropFilter: 'blur(20px) saturate(200%)' }}>
+          <div className="modal-box" style={{ width: 520, padding: '40px 32px', textAlign: 'center', background: 'var(--bg-surface)', border: '1px solid var(--border-glow)', borderRadius: 24, boxShadow: 'var(--shadow-glow)' }}>
+            <div style={{ fontSize: 48, marginBottom: 16 }}>🚀</div>
+            <div className="modal-title" style={{ fontSize: 24, marginBottom: 8, color: 'var(--text-1)', fontWeight: 600, textShadow: '0 0 10px rgba(255,255,255,0.2)' }}>Deep Scanning Drive...</div>
+            <div style={{ color: 'var(--text-2)', fontSize: 14, marginBottom: 32 }}>
+              Mapping sector sizes and calculating footprints natively at warp speed.
             </div>
 
-            <div style={{ background: 'var(--bg-hover)', borderRadius: 'var(--r-md)', padding: 16, textAlign: 'left' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, fontWeight: 600, color: 'var(--text-2)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: 1 }}>
-                <span>Root Folders Analyzed</span>
-                <span>{progress.currentIdx} / {progress.totalIdx || '?'}</span>
-              </div>
-              
-              <div style={{ height: 6, background: '#111', borderRadius: 3, overflow: 'hidden', marginBottom: 16 }}>
-                <div style={{ 
-                  height: '100%', 
-                  background: 'var(--accent)', 
-                  width: `${progress.totalIdx ? (progress.currentIdx / progress.totalIdx) * 100 : 0}%`,
-                  transition: 'width 0.2s ease-out'
-                }} />
-              </div>
+            {/* Glowing Progress Bar */}
+            <div style={{ position: 'relative', width: '100%', height: 12, background: 'rgba(255,255,255,0.05)', borderRadius: 6, overflow: 'hidden', marginBottom: 24, boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.5)' }}>
+              <div style={{ 
+                position: 'absolute', top: 0, left: 0, height: '100%', 
+                width: progress.total > 0 ? `${Math.max((progress.current / progress.total) * 100, 2)}%` : '2%',
+                background: 'linear-gradient(90deg, var(--accent-dark), var(--accent))',
+                borderRadius: 6,
+                boxShadow: '0 0 12px var(--accent-glow)',
+                transition: 'width 0.2s cubic-bezier(0.4, 0, 0.2, 1)'
+              }} />
+            </div>
 
-              <div style={{ fontSize: 11, color: 'var(--text-3)', fontFamily: 'monospace', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginBottom: 4 }}>
-                <span style={{ color: 'var(--text-1)' }}>Scanning:</span> {progress.currentPath}
+            <div style={{ background: 'rgba(0,0,0,0.4)', borderRadius: 'var(--r-md)', padding: '16px 20px', textAlign: 'left', border: '1px solid var(--border)', position: 'relative', overflow: 'hidden' }}>
+              <div style={{ position: 'absolute', top: 0, left: 0, width: '4px', height: '100%', background: 'var(--accent)', boxShadow: '0 0 8px var(--accent)' }} />
+              <div style={{ fontSize: 12, color: 'var(--text-3)', fontFamily: 'JetBrains Mono, monospace', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginBottom: 8 }}>
+                <span style={{ color: 'var(--accent)', fontWeight: 600 }}>SCANNING </span> 
+                <span style={{ opacity: 0.8 }}>{progress.currentPath || 'Initializing...'}</span>
               </div>
-              <div style={{ fontSize: 11, color: 'var(--text-3)', fontFamily: 'monospace' }}>
-                <span style={{ color: 'var(--text-1)' }}>Files Counted:</span> {progress.files.toLocaleString()}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ fontSize: 12, color: 'var(--text-3)', fontFamily: 'JetBrains Mono, monospace' }}>
+                  <span style={{ color: 'var(--text-1)' }}>FILES SCANNED:</span> {progress.files ? progress.files.toLocaleString() : 0}
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--accent)', fontFamily: 'JetBrains Mono, monospace', fontWeight: 600 }}>
+                  {progress.total > 0 ? Math.round((progress.current / progress.total) * 100) : 0}%
+                </div>
               </div>
             </div>
           </div>
         </div>
+      )}
+
+      {needsAdmin && (
+        <PermissionModal />
       )}
     </div>
   )

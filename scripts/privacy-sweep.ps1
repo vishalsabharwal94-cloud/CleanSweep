@@ -19,12 +19,6 @@ function Get-PrivacyStatus {
     } catch { $isSafe = $false }
     $status += @{ id = "cortana"; name = "Cortana Tracking"; description = "Voice and search tracking"; isSafe = $isSafe; solution = "Sets AllowCortana=0 in HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search"; risk = "Highly Risky" }
 
-    # Location Tracking
-    try {
-        $val = Get-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors" -Name "DisableLocation" -ErrorAction SilentlyContinue
-        $isSafe = ($null -ne $val -and $val.DisableLocation -eq 1)
-    } catch { $isSafe = $false }
-    $status += @{ id = "location"; name = "Location Services"; description = "App access to physical location"; isSafe = $isSafe; solution = "Sets DisableLocation=1 in HKLM:\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors"; risk = "Highly Risky" }
 
     # Advertising ID
     try {
@@ -45,9 +39,6 @@ function Fix-Privacy {
     if (!(Test-Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search")) { New-Item -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search" -Force | Out-Null }
     Set-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search" -Name "AllowCortana" -Value 0 -Type DWord -Force
 
-    # Location
-    if (!(Test-Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors")) { New-Item -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors" -Force | Out-Null }
-    Set-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors" -Name "DisableLocation" -Value 1 -Type DWord -Force
 
     # Advertising ID
     if (!(Test-Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo")) { New-Item -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo" -Force | Out-Null }

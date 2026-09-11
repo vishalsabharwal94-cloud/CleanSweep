@@ -32,6 +32,12 @@ $catDefs = [ordered]@{
     'Spotify Cache'          = @{ paths=@("$env:LOCALAPPDATA\Spotify\Storage"); admin=$false }
     'Adobe Cache'            = @{ paths=@("$env:APPDATA\Adobe\Common\Media Cache Files","$env:APPDATA\Adobe\Common\Media Cache"); admin=$false }
     'Windows Upgrade Leftovers' = @{ paths=@('C:\Windows.old'); admin=$true }
+    'NPM Cache'              = @{ paths=@("$env:LOCALAPPDATA\npm-cache", "$env:APPDATA\npm-cache"); admin=$false }
+    'Pip Cache'              = @{ paths=@("$env:LOCALAPPDATA\pip\Cache"); admin=$false }
+    'Yarn Cache'             = @{ paths=@("$env:LOCALAPPDATA\Yarn\Cache"); admin=$false }
+    'NuGet Cache'            = @{ paths=@("$env:USERPROFILE\.nuget\packages"); admin=$false }
+    'Font Cache'             = @{ paths=@('C:\Windows\ServiceProfiles\LocalService\AppData\Local\FontCache'); patterns=@('*.dat'); admin=$true }
+    'BranchCache'            = @{ paths=@('C:\Windows\ServiceProfiles\NetworkService\AppData\Local\PeerDistRepub'); admin=$true }
 }
 
 # PS 5.1 compatible null-coalesce helper
@@ -103,27 +109,13 @@ elseif ($Action -eq 'clean') {
     $totalFreed = [long]0
     $errors = [System.Collections.Generic.List[string]]::new()
 
-    if (-not $isPermanent) {
-        Add-Type -AssemblyName Microsoft.VisualBasic
-    }
 
     function Remove-TrashItem {
         param([string]$Path, [bool]$IsContainer)
         try {
-            if ($isPermanent) {
-                Remove-Item $Path -Recurse -Force -ErrorAction Stop
-            } else {
-                if ($IsContainer) {
-                    [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($Path, 'OnlyErrorDialogs', 'SendToRecycleBin')
-                } else {
-                    [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($Path, 'OnlyErrorDialogs', 'SendToRecycleBin')
-                }
-            }
+            Remove-Item $Path -Recurse -Force -ErrorAction Stop
         } catch {
-            # Fallback to standard Remove-Item if Recycle Bin fails (often fails on system files or if path is too long)
-            try {
-                Remove-Item $Path -Recurse -Force -ErrorAction SilentlyContinue
-            } catch {}
+            $errors.Add("Failed to remove $Path : $($_.Exception.Message)")
         }
     }
 
@@ -137,9 +129,7 @@ elseif ($Action -eq 'clean') {
                 if ($def.singleFiles) {
                     $f = Get-Item $p -Force -ErrorAction SilentlyContinue
                     if ($f) {
-                        $sb = $f.Length
                         Remove-TrashItem -Path $p -IsContainer $false
-                        if (-not (Test-Path $p)) { $totalFreed += $sb }
                     }
                     continue
                 }
@@ -148,28 +138,14 @@ elseif ($Action -eq 'clean') {
                     foreach ($pat in $def.patterns) {
                         $items = Get-ChildItem -Path $p -Filter $pat -Force -ErrorAction SilentlyContinue
                         foreach ($item in $items) {
-                            if ($item.PSIsContainer) {
-                                $sb = (Get-ChildItem -Path $item.FullName -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
-                                Remove-TrashItem -Path $item.FullName -IsContainer $true
-                                $sa = (Get-ChildItem -Path $item.FullName -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
-                                $freed = [long](Coalesce $sb 0) - [long](Coalesce $sa 0)
-                                if ($freed -gt 0) { $totalFreed += $freed }
-                            } else {
-                                $sb = $item.Length
-                                Remove-TrashItem -Path $item.FullName -IsContainer $false
-                                if (-not (Test-Path $item.FullName)) { $totalFreed += $sb }
-                            }
+                            Remove-TrashItem -Path $item.FullName -IsContainer $item.PSIsContainer
                         }
                     }
                 } else {
-                    $sb = (Get-ChildItem -Path $p -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
                     $items = Get-ChildItem -Path $p -Force -ErrorAction SilentlyContinue
                     foreach ($item in $items) {
                         Remove-TrashItem -Path $item.FullName -IsContainer $item.PSIsContainer
                     }
-                    $sa = (Get-ChildItem -Path $p -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
-                    $freed = [long](Coalesce $sb 0) - [long](Coalesce $sa 0)
-                    if ($freed -gt 0) { $totalFreed += $freed }
                 }
             } catch { $errors.Add($catName) }
         }

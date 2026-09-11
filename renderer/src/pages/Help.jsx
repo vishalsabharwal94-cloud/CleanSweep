@@ -47,10 +47,10 @@ export default function Help() {
               CleanSweep features a powerful AI engine that scans your system metrics and provides personalized optimization scripts.
             </p>
             <ul style={{ color: 'var(--text-2)', fontSize: 13, display: 'flex', flexDirection: 'column', gap: 8, paddingLeft: 16 }}>
-              <li>1. Go to <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }}>Google AI Studio</a> and generate a free API key.</li>
+              <li>1. Go to <a href="https://console.groq.com/keys" target="_blank" rel="noreferrer" style={{ color: 'var(--accent)' }}>console.groq.com</a> and generate a free API key.</li>
               <li>2. Open CleanSweep <strong>Settings</strong>.</li>
-              <li>3. Paste your key into the <strong>Gemini API Key</strong> box and save.</li>
-              <li>4. Return to the Dashboard and click <strong>Analyze PC</strong> to get customized PowerShell scripts built just for your hardware!</li>
+              <li>3. Paste your key into the <strong>Groq API Key</strong> box and save.</li>
+              <li>4. Click the <strong>Ask AI</strong> button in the bottom right corner anytime you need help!</li>
             </ul>
           </div>
 

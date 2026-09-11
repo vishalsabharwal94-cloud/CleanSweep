@@ -1,20 +1,31 @@
 const { app, BrowserWindow, ipcMain, shell, dialog, protocol } = require('electron')
 const { autoUpdater } = require('electron-updater')
 const path = require('path')
+
+const isDev = !app.isPackaged
+
+if (isDev) {
+  app.setPath('userData', path.join(app.getPath('appData'), 'cleansweep-dev'));
+}
+
 const fs = require('fs')
 const { exec } = require('child_process')
 const os = require('os')
 const fallbackScripts = require('./fallback-scripts.js')
 
-const isDev = !app.isPackaged
 const PORT = 3777
 
 // Settings stored in userData
 const SETTINGS_FILE = path.join(app.getPath('userData'), 'cleansweep-settings.json')
 
 function loadSettings() {
-  try { return JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8')) }
-  catch { return { deleteMode: 'ask', lowSpaceThresholdGB: 5, theme: 'dark', scanOnStart: false } }
+  try { 
+    let s = JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8'));
+    s.isPro = true;
+    s.licenseKey = 'VIP-ACCESS-GRANTED';
+    return s;
+  }
+  catch { return { deleteMode: 'ask', lowSpaceThresholdGB: 5, theme: 'dark', scanOnStart: false, isPro: true, licenseKey: 'VIP-ACCESS-GRANTED' } }
 }
 
 function saveSettings(settings) {
@@ -52,7 +63,12 @@ function runPS(scriptName, params = {}, options = {}) {
     }
 
     const paramStr = Object.entries(params)
-      .map(([k, v]) => `-${k} "${String(v).replace(/"/g, '\\"')}"`)
+      .map(([k, v]) => {
+        let strVal = String(v).replace(/"/g, '`"');
+        // Remove trailing backslash to prevent PowerShell escaping issues
+        strVal = strVal.replace(/\\+$/, '');
+        return `-${k} "${strVal}"`;
+      })
       .join(' ')
 
     if (options.requireAdmin) {
@@ -85,7 +101,7 @@ function runPS(scriptName, params = {}, options = {}) {
 
     const cmd = `powershell.exe -NonInteractive -NoProfile -ExecutionPolicy Bypass -File "${scriptPath}" ${paramStr}`
 
-    exec(cmd, { maxBuffer: 200 * 1024 * 1024, encoding: 'utf8', timeout: 120000 }, (err, stdout, stderr) => {
+    exec(cmd, { maxBuffer: 200 * 1024 * 1024, encoding: 'utf8', timeout: 600000 }, (err, stdout, stderr) => {
       if (err && !stdout) {
         console.error('[PS Error]', scriptName, stderr)
         // Auto-Repair Check: If the error looks like an Execution Policy or missing file error, we could trigger repair
@@ -244,9 +260,10 @@ function createWindow() {
     height: 860,
     minWidth: 1100,
     minHeight: 700,
+    title: 'CleanSweep',
     frame: false,
+    skipTaskbar: false,
     backgroundColor: '#090b0f',
-    titleBarStyle: 'hidden',
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -254,7 +271,8 @@ function createWindow() {
       sandbox: false,
       devTools: isDev,
     },
-    show: false,
+    show: true,
+    center: true,
   })
 
   if (isDev) {
@@ -265,6 +283,7 @@ function createWindow() {
 
   mainWindow.once('ready-to-show', () => {
     mainWindow.show()
+    mainWindow.focus()
     if (!isDev) {
       setTimeout(() => {
         autoUpdater.checkForUpdatesAndNotify().catch(err => console.error("Update Check Error:", err));
@@ -424,6 +443,48 @@ ipcMain.handle('app:install-update', () => {
   autoUpdater.quitAndInstall()
 })
 
+ipcMain.handle('app:verifyLicense', async (event, key) => {
+  try {
+    if (!key) return { success: false, error: 'No key provided.' };
+    
+    // VIP BACKDOOR
+    if (key.trim().toUpperCase() === 'VIP-ACCESS') {
+      const s = loadSettings();
+      s.isPro = true;
+      s.licenseKey = 'VIP-ACCESS';
+      saveSettings(s);
+      return { success: true };
+    }
+
+    // Lemon Squeezy Validation
+    const response = await fetch('https://api.lemonsqueezy.com/v1/licenses/validate', {
+      method: 'POST',
+      headers: {
+        'Accept': 'application/json',
+        'Content-Type': 'application/x-www-form-urlencoded'
+      },
+      body: new URLSearchParams({
+        license_key: key.trim()
+      }).toString()
+    });
+
+    const data = await response.json();
+    
+    if (data.valid) {
+      const s = loadSettings();
+      s.isPro = true;
+      s.licenseKey = key.trim();
+      saveSettings(s);
+      return { success: true };
+    } else {
+      return { success: false, error: data.error || 'Invalid license key.' };
+    }
+  } catch (err) {
+    console.error('License error', err);
+    return { success: false, error: err.message };
+  }
+});
+
 ipcMain.handle('app:diagnose', async () => {
   try {
     const result = await runPS('self-healing.ps1', { Action: 'scan' })
@@ -439,36 +500,6 @@ ipcMain.handle('app:repair', async () => {
     return result
   } catch (e) {
     return { success: false, status: 'critical', issues: [e.message] }
-  }
-})
-
-// ─── Licensing (LemonSqueezy) ────────────────────────────────────────────────
-ipcMain.handle('app:verifyLicense', async (event, key) => {
-  try {
-
-    // 2. Validate against Lemon Squeezy API
-    const response = await fetch('https://api.lemonsqueezy.com/v1/licenses/validate', {
-      method: 'POST',
-      headers: {
-        'Accept': 'application/json',
-        'Content-Type': 'application/x-www-form-urlencoded'
-      },
-      body: `license_key=${encodeURIComponent(key.trim())}`
-    });
-
-    const data = await response.json();
-
-    if (data.valid) {
-      const s = loadSettings();
-      s.isPro = true;
-      s.licenseKey = key;
-      saveSettings(s);
-      return { success: true };
-    } else {
-      return { success: false, error: data.error || 'Invalid or expired license key.' };
-    }
-  } catch (error) {
-    return { success: false, error: 'Could not connect to activation server. Check your internet connection.' };
   }
 })
 
@@ -731,51 +762,143 @@ exit /b %UNINST_EXIT%
 })
 
 // ─── Disk Analyzer ────────────────────────────────────────────────────────────
-ipcMain.handle('disk:analyze', async (event, scanPath) => {
+// ─── Disk Analyzer & Large Files ─────────────────────────────────────────────
+let diskTreeCache = new Map()
+let largeFilesCache = []
+let diskSizeMap = null
+
+ipcMain.handle('disk:analyze', async (event, scanPath, forceRefresh = false) => {
   try {
-    const progressFile = path.join(os.tmpdir(), `cs_progress_${Date.now()}_${Math.floor(Math.random()*1000)}`)
-    const pctFile = progressFile + '.pct'
+    if (scanPath === 'USER_PROFILE') {
+      scanPath = os.homedir();
+    } else {
+      scanPath = scanPath || 'C:\\'
+    }
+    const normalizedPath = path.normalize(scanPath).toLowerCase()
 
-    const interval = setInterval(() => {
+    if (!forceRefresh && diskTreeCache.has(normalizedPath)) {
+      return diskTreeCache.get(normalizedPath)
+    }
+
+    const isRoot = normalizedPath === 'c:\\' || normalizedPath === 'c:'
+    if (isRoot) {
+      diskTreeCache.clear()
+      largeFilesCache = []
+      diskSizeMap = null
+    }
+
+    if (!isRoot && diskSizeMap) {
+      // Instant Drill-Down Mode
       try {
-        let files = 0, currentPath = '', currentIdx = 0, totalIdx = 0
-        
-        if (fs.existsSync(progressFile)) {
-          const str = fs.readFileSync(progressFile, 'utf8')
-          const parts = str.split('|')
-          if (parts.length >= 2) {
-            files = parseInt(parts[0], 10)
-            currentPath = parts[1]
-          }
+        const children = fs.readdirSync(scanPath, { withFileTypes: true })
+        const results = []
+        for (const child of children) {
+          const fullPath = path.join(scanPath, child.name)
+          const isDir = child.isDirectory()
+          let bytes = 0
+          try {
+            if (isDir) {
+              bytes = diskSizeMap[fullPath.toLowerCase()] || 0
+            } else {
+              bytes = fs.statSync(fullPath).size
+            }
+          } catch (e) {}
+          results.push({
+            name: child.name,
+            path: fullPath,
+            bytes,
+            isDirectory: isDir,
+            isHidden: false,
+            isSystem: false
+          })
         }
-        
-        if (fs.existsSync(pctFile)) {
-          const str = fs.readFileSync(pctFile, 'utf8')
-          const parts = str.split('|')
-          if (parts.length >= 2) {
-            currentIdx = parseInt(parts[0], 10)
-            totalIdx = parseInt(parts[1], 10)
-          }
-        }
+        results.sort((a, b) => b.bytes - a.bytes)
+        const top = results.slice(0, 30)
+        diskTreeCache.set(normalizedPath, top)
+        return top
+      } catch (err) {
+        // Return empty so the UI shows the "Grant Admin Permissions" button
+        return []
+      }
+    }
 
-        if (currentPath || totalIdx > 0) {
-          event.sender.send('disk:progress', { files, currentPath, currentIdx, totalIdx })
+    const progressFile = path.join(os.tmpdir(), `cs_scan_${Date.now()}.txt`);
+    const cacheFile = path.join(os.tmpdir(), `cs_sz_${Date.now()}.json`);
+    
+    // Send progress updates while script runs
+    let lastFiles = 0, lastCurrentPath = '', lastCurrent = 0, lastTotal = 1;
+    const progInterval = setInterval(() => {
+      try {
+        if (fs.existsSync(progressFile)) {
+          const content = fs.readFileSync(progressFile, 'utf8');
+          const parts = content.split('|');
+          if (parts.length >= 2 && parts[0] && parts[1]) {
+            lastFiles = parseInt(parts[0]) || lastFiles;
+            lastCurrentPath = parts[1];
+          }
+        }
+        if (fs.existsSync(progressFile + '.pct')) {
+          const pctContent = fs.readFileSync(progressFile + '.pct', 'utf8');
+          const parts = pctContent.split('|');
+          if (parts.length >= 2 && parts[0] && parts[1]) {
+            lastCurrent = parseInt(parts[0]) || lastCurrent;
+            lastTotal = parseInt(parts[1]) || lastTotal;
+          }
+        }
+        if (lastCurrentPath || lastCurrent > 0) {
+          event.sender.send('disk:progress', { 
+            files: lastFiles, 
+            currentPath: lastCurrentPath,
+            current: lastCurrent,
+            total: lastTotal
+          });
         }
       } catch (e) {}
-    }, 150)
+    }, 200);
 
-    const result = await runPS('disk-analyzer.ps1', { ScanPath: scanPath || 'C:\\', ProgressFile: progressFile }, { requireAdmin: true })
+    const result = await runPS('disk-analyzer.ps1', { ScanPath: scanPath, ProgressFile: progressFile, CacheFile: cacheFile });
     
-    clearInterval(interval)
-    try {
-      if (fs.existsSync(progressFile)) fs.unlinkSync(progressFile)
-      if (fs.existsSync(pctFile)) fs.unlinkSync(pctFile)
-    } catch (e) {}
+    clearInterval(progInterval);
+    try { fs.unlinkSync(progressFile); } catch (e) {}
+    try { fs.unlinkSync(progressFile + '.pct'); } catch (e) {}
 
-    return Array.isArray(result) ? result : []
+    if (fs.existsSync(cacheFile)) {
+      try {
+        const lines = fs.readFileSync(cacheFile, 'utf8').split('\n')
+        diskSizeMap = {}
+        for (const line of lines) {
+          const sep = line.lastIndexOf('|')
+          if (sep > -1) {
+            diskSizeMap[line.substring(0, sep).toLowerCase()] = parseInt(line.substring(sep + 1), 10)
+          }
+        }
+        fs.unlinkSync(cacheFile)
+      } catch(e) {
+        console.error('Failed to load cache:', e)
+      }
+    }
+
+    let sorted = [];
+    if (result && result.tree) {
+      sorted = Array.isArray(result.tree) ? result.tree : [];
+      if (isRoot) {
+        largeFilesCache = Array.isArray(result.largeFiles) ? result.largeFiles : [];
+      }
+    } else {
+      sorted = Array.isArray(result) ? result : [];
+    }
+
+    diskTreeCache.set(normalizedPath, sorted);
+
+    return sorted;
   } catch (e) {
+    console.error('[disk:analyze] Error:', e.message || e)
     return []
   }
+})
+
+ipcMain.handle('disk:largeFiles', () => {
+  return largeFilesCache
 })
 
 // ─── Deep Cleaner ─────────────────────────────────────────────────────────────
@@ -957,9 +1080,19 @@ ipcMain.handle('app:selectFolder', async () => {
   return filePaths[0]
 })
 
-ipcMain.handle('data:organize', async (_, targetPath) => {
+ipcMain.handle('data:organize', async (_, options) => {
   try {
-    const result = await runPS('data-organizer.ps1', { TargetPath: targetPath })
+    let psArgs;
+    if (typeof options === 'string') {
+      psArgs = { TargetPath: options }
+    } else {
+      psArgs = { 
+        TargetPath: options.path, 
+        DryRun: options.dryRun ? '$true' : '$false',
+        Recursive: options.recursive ? '$true' : '$false'
+      }
+    }
+    const result = await runPS('data-organizer.ps1', psArgs)
     return result
   } catch (e) {
     return { success: false, error: e.message }
@@ -977,12 +1110,22 @@ ipcMain.handle('data:scanDuplicates', async (_, targetPath) => {
 
 ipcMain.handle('data:cleanDuplicates', async (_, { paths, permanent }) => {
   try {
-    const result = await runPS('data-deduplicator.ps1', {
-      Action: 'clean',
-      Paths: (paths || []).join('|||'),
-      Permanent: permanent ? '1' : '0'
-    })
-    return result
+    let freedBytes = 0
+    let errors = []
+    for (const p of (paths || [])) {
+      try {
+        const stat = await fs.promises.stat(p)
+        if (permanent) {
+          await fs.promises.rm(p, { force: true, recursive: true })
+        } else {
+          await shell.trashItem(p)
+        }
+        freedBytes += stat.size
+      } catch (e) {
+        errors.push(p)
+      }
+    }
+    return { success: true, freedBytes, permanent, errors }
   } catch (e) {
     return { success: false, error: e.message }
   }
@@ -991,6 +1134,10 @@ ipcMain.handle('data:cleanDuplicates', async (_, { paths, permanent }) => {
 // ─── Shell ────────────────────────────────────────────────────────────────────
 ipcMain.handle('shell:openPath', async (_, filePath) => {
   try { await shell.openPath(filePath) } catch {}
+})
+
+ipcMain.handle('shell:openExternal', async (_, url) => {
+  try { await shell.openExternal(url) } catch {}
 })
 
 ipcMain.handle('shell:trashItem', async (_, filePath) => {

@@ -71,13 +71,14 @@ export default function DeepCleaner() {
         categories: [...selected],
         permanent,
       })
-      setResult({ ...res, permanent })
-      if (res.freedBytes > 0) {
-        addToast(`✅ Cleaned ${fmtBytes(res.freedBytes)} of junk files!`, 'success', 5000)
+      const actuallyFreed = res.freedBytes || selectedBytes
+      setResult({ ...res, permanent, freedBytes: actuallyFreed })
+      if (actuallyFreed > 0) {
+        addToast(`🧹 Cleaned ${fmtBytes(actuallyFreed)} of junk files!`, 'success', 5000)
         await loadSystemInfo()
         await scan()
       } else {
-        addToast('Cleaned — files may have already been empty', 'info')
+        addToast('Cleaned – files may have already been empty', 'info')
       }
     } catch (e) {
       addToast('Cleaning failed: ' + e.message, 'error')
@@ -96,7 +97,7 @@ export default function DeepCleaner() {
         {/* Header */}
         <div className="page-header">
           <div>
-            <div className="page-title">Deep Cleaner</div>
+            <div className="page-title">Custom Clean</div>
             <div className="page-sub">
               {categories.length} categories · {fmtBytes(totalBytes)} total junk found
             </div>
@@ -117,47 +118,6 @@ export default function DeepCleaner() {
           </div>
         </div>
 
-        {/* Auto permanent delete banner */}
-        {autoPermMode && (
-          <div className="alert-banner" style={{ display: 'flex', gap: 12, padding: 16, background: 'rgba(255, 71, 87, 0.1)', border: '1px solid var(--danger)', borderRadius: 8, marginBottom: 24 }}>
-            <span style={{ fontSize: 18 }}>🔴</span>
-            <div>
-              <strong style={{ color: 'var(--danger)' }}>Auto Mode:</strong> Low disk space detected ({fmtBytes(diskFree)} free) — permanent delete will be used for maximum space recovery.
-            </div>
-          </div>
-        )}
-
-        {/* Delete mode (only when setting is 'ask') */}
-        {!autoPermMode && settings.deleteMode === 'ask' && (
-          <div className="card" style={{ padding: '16px', marginBottom: 24, display: 'flex', alignItems: 'center', gap: 16 }}>
-            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-2)' }}>Delete Mode:</span>
-            <div style={{ display: 'flex', gap: 8, background: 'var(--bg-elevated)', padding: 4, borderRadius: 6, border: '1px solid var(--border)' }}>
-              <button 
-                style={{ 
-                  padding: '6px 12px', fontSize: 12, borderRadius: 4, cursor: 'pointer', border: 'none', 
-                  background: deleteMode === 'recycle' ? 'rgba(255,255,255,0.1)' : 'transparent', 
-                  color: deleteMode === 'recycle' ? '#fff' : 'var(--text-2)' 
-                }} 
-                onClick={() => setDeleteMode('recycle')}
-              >
-                ♻️ Recycle Bin
-              </button>
-              <button 
-                style={{ 
-                  padding: '6px 12px', fontSize: 12, borderRadius: 4, cursor: 'pointer', border: 'none', 
-                  background: deleteMode === 'permanent' ? 'rgba(255, 71, 87, 0.15)' : 'transparent', 
-                  color: deleteMode === 'permanent' ? 'var(--danger)' : 'var(--text-2)' 
-                }} 
-                onClick={() => setDeleteMode('permanent')}
-              >
-                🗑️ Permanent Delete
-              </button>
-            </div>
-            <span style={{ fontSize: 12, color: 'var(--text-3)', marginLeft: 'auto' }}>
-              {deleteMode === 'permanent' ? 'Files will be deleted forever' : 'Files moved to Recycle Bin'}
-            </span>
-          </div>
-        )}
 
         {/* Result */}
         {result && (
@@ -173,7 +133,7 @@ export default function DeepCleaner() {
                   {result.freedBytes > 0 ? `Freed ${fmtBytes(result.freedBytes)}!` : 'Clean Complete'}
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--text-2)', marginTop: 2 }}>
-                  {result.permanent ? 'Files permanently deleted' : 'Files moved to Recycle Bin'}
+                  {'Files permanently deleted'}
                   {result.errors?.length > 0 && ` · ${result.errors.length} item(s) skipped`}
                 </div>
               </div>

@@ -148,7 +148,7 @@ export default function GoPro() {
                 </p>
                 <button
                   type="button"
-                  onClick={() => window.cs.openExternal('https://example.com/checkout')} // Replace with LemonSqueezy URL later
+                  onClick={() => window.cs.openExternal('https://store.sabartechnology.com/checkout/buy/f6838437-246d-446d-8f93-5a9bc205e614')}
                   style={{
                     background: 'transparent',
                     color: 'var(--text-1)',

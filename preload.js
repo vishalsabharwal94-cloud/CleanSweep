@@ -1,6 +1,8 @@
 const { contextBridge, ipcRenderer } = require('electron')
 
 contextBridge.exposeInMainWorld('cs', {
+  invoke: (channel, ...args) => ipcRenderer.invoke(channel, ...args),
+  
   // Window controls
   minimize:    () => ipcRenderer.invoke('win:minimize'),
   maximize:    () => ipcRenderer.invoke('win:maximize'),
@@ -79,6 +81,7 @@ contextBridge.exposeInMainWorld('cs', {
 
   // Shell
   openPath: (p)               => ipcRenderer.invoke('shell:openPath', p),
+  openExternal: (url)         => ipcRenderer.invoke('shell:openExternal', url),
   trashItem: (p)              => ipcRenderer.invoke('shell:trashItem', p),
   deleteItem: (p)             => ipcRenderer.invoke('shell:deleteItem', p),
 })
